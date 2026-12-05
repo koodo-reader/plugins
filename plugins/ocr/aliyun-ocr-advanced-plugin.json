@@ -1,0 +1,18 @@
+{
+  "identifier": "aliyun-ocr-advanced-plugin",
+  "type": "ocr",
+  "displayName": "Aliyun OCR (Advanced)",
+  "icon": "ocr",
+  "version": "1.0.0",
+  "autoValue": "auto",
+  "config": {
+    "accessKeyId": "[Your Access Key ID]",
+    "accessKeySecret": "[Your Access Key Secret]",
+    "endpoint": "https://ocr-api.cn-hangzhou.aliyuncs.com/"
+  },
+  "langList": {
+    "auto": "Automatic"
+  },
+  "scriptSHA256": "4630e453f29343ac5020a69009f6ad8d24acc9a767415f56f0729f2a6215e34b",
+  "script": "function percentEncode(e){return encodeURIComponent(String(e)).replace(/\\+/g,\"%20\").replace(/\\*/g,\"%2A\").replace(/%7E/g,\"~\")}function buildQuery(e){return Object.keys(e).sort().map(t=>`${percentEncode(t)}=${percentEncode(e[t])}`).join(\"&\")}function parseImageBase64(e){const t=(e||\"\").trim(),r=t.indexOf(\",\");if(t.startsWith(\"data:\")&&r>5&&t.slice(0,r).includes(\";base64\")){const e=t.slice(5,r);return{base64:t.slice(r+1).trim(),mimeType:e.split(\";\")[0]||\"image/png\"}}return{base64:t,mimeType:\"image/png\"}}function base64ToUint8Array(e){const t=atob(e.replace(/\\s+/g,\"\")),r=new Uint8Array(t.length);for(let e=0;e<t.length;e+=1)r[e]=t.charCodeAt(e);return r}function arrayBufferToBase64(e){const t=new Uint8Array(e);let r=\"\";for(let e=0;e<t.length;e+=1)r+=String.fromCharCode(t[e]);return btoa(r)}async function hmacSha1Base64(e,t){const r=await crypto.subtle.importKey(\"raw\",(new TextEncoder).encode(e),{name:\"HMAC\",hash:\"SHA-1\"},!1,[\"sign\"]);return arrayBufferToBase64(await crypto.subtle.sign(\"HMAC\",r,(new TextEncoder).encode(t)))}function getTimestamp(){return(new Date).toISOString().replace(/\\.\\d{3}Z$/,\"Z\")}function getNonce(){if(\"function\"==typeof crypto.randomUUID)return crypto.randomUUID();const e=new Uint8Array(16);return crypto.getRandomValues(e),Array.from(e).map(e=>e.toString(16).padStart(2,\"0\")).join(\"\")}function normalizeOcrText(e){return\"string\"!=typeof e?\"\":e.replace(/\\r\\n?/g,\"\\n\").trim()}function getOcrError(e,t){if(e&&e.response){const t=e.response.data;if(\"string\"==typeof t)return t;if(t&&\"object\"==typeof t){const e=t.Message||t.message||t.error&&t.error.message||t.error,r=t.Code||t.code;if(e)return r?`${r}: ${e}`:String(e)}}return e instanceof Error?e.message:t}async function recognizeWithAliyun(e,t,r,n,a){const o=a.accessKeyId||\"\",c=a.accessKeySecret||\"\";if(!o||!c)throw new Error(\"Missing Alibaba Cloud accessKeyId or accessKeySecret\");try{const i=(a.endpoint||\"https://ocr-api.cn-hangzhou.aliyuncs.com/\").replace(/\\/?$/,\"/\"),{base64:s}=parseImageBase64(r),u={Action:e,Version:\"2021-07-07\",Format:\"JSON\",AccessKeyId:o,SignatureNonce:getNonce(),Timestamp:getTimestamp(),SignatureMethod:\"HMAC-SHA1\",SignatureVersion:\"1.0\",...t},d=buildQuery(u),g=`POST&${percentEncode(\"/\")}&${percentEncode(d)}`;u.Signature=await hmacSha1Base64(`${c}&`,g);const p=await n.post(`${i}?${buildQuery(u)}`,base64ToUint8Array(s),{headers:{\"Content-Type\":\"application/octet-stream\"}});if(p.data&&p.data.Code)throw new Error(`${p.data.Code}: ${p.data.Message||\"Aliyun OCR request failed\"}`);const y=p.data&&\"string\"==typeof p.data.Data?JSON.parse(p.data.Data):p.data&&p.data.Data;return normalizeOcrText(y&&(y.content||y.Content))}catch(e){throw new Error(getOcrError(e,\"Aliyun OCR request failed\"))}}async function getOcrText(e,t,r){return recognizeWithAliyun(\"RecognizeAdvanced\",{},e,t,r||{})}window.getOcrText=getOcrText;"
+}

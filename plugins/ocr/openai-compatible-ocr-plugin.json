@@ -1,0 +1,18 @@
+{
+  "identifier": "openai-compatible-ocr-plugin",
+  "type": "ocr",
+  "displayName": "OpenAI Compatible OCR (SiliconFlow)",
+  "icon": "ocr",
+  "version": "1.0.0",
+  "autoValue": "auto",
+  "config": {
+    "apiKey": "[Your API Key]",
+    "baseUrl": "https://api.siliconflow.cn/v1",
+    "model": "Qwen/Qwen2.5-VL-72B-Instruct"
+  },
+  "langList": {
+    "auto": "Automatic"
+  },
+  "scriptSHA256": "d0a2609b15f8888be20d70696efca06b9e1c9a6689d24365d332e7ccb7178252",
+  "script": "function parseImageBase64(e){const t=(e||\"\").trim(),r=t.indexOf(\",\");if(t.startsWith(\"data:\")&&r>5&&t.slice(0,r).includes(\";base64\")){const e=t.slice(5,r).split(\";\")[0]||\"image/png\";return{base64:t.slice(r+1).trim(),mimeType:e,dataUrl:t}}return{base64:t,mimeType:\"image/png\",dataUrl:`data:image/png;base64,${t}`}}function normalizeOcrText(e){return\"string\"!=typeof e?\"\":e.replace(/\\r\\n?/g,\"\\n\").trim()}function extractContent(e){return\"string\"==typeof e?e:Array.isArray(e)?e.map(e=>\"string\"==typeof e?e:e&&\"object\"==typeof e&&\"text\"in e?String(e.text||\"\"):\"\").filter(Boolean).join(\"\\n\"):\"\"}function getOcrError(e,t){if(e&&e.response){const t=e.response.data;if(\"string\"==typeof t)return t;if(t&&\"object\"==typeof t){const e=t.message||t.Message||t.error&&t.error.message||t.error,r=t.code||t.Code||t.errorCode;if(e)return r?`${r}: ${e}`:String(e)}}return e instanceof Error?e.message:t}async function getOcrText(e,t,r){const a=r||{},n=a.apiKey||\"\";if(!n)throw new Error(\"Missing OpenAI compatible apiKey\");try{const r=(a.baseUrl||\"https://api.siliconflow.cn/v1\").replace(/\\/+$/,\"\"),o=a.model||\"Qwen/Qwen2.5-VL-72B-Instruct\",{dataUrl:s}=parseImageBase64(e),i=a.prompt||\"请识别图片中的所有文字，按原文顺序输出，不要添加任何解释。\",c=await t.post(`${r}/chat/completions`,{model:o,stream:!1,temperature:0,messages:[{role:\"user\",content:[{type:\"image_url\",image_url:{url:s}},{type:\"text\",text:i}]}]},{headers:{Authorization:`Bearer ${n}`}});if(c.data&&c.data.error)throw new Error(c.data.error.message||\"OpenAI compatible OCR request failed\");return normalizeOcrText(extractContent(c.data&&c.data.choices&&c.data.choices[0]&&c.data.choices[0].message&&c.data.choices[0].message.content))}catch(e){throw new Error(getOcrError(e,\"OpenAI compatible OCR request failed\"))}}window.getOcrText=getOcrText;"
+}

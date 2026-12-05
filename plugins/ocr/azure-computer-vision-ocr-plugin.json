@@ -1,0 +1,17 @@
+{
+  "identifier": "azure-computer-vision-ocr-plugin",
+  "type": "ocr",
+  "displayName": "Azure OCR for Images",
+  "icon": "ocr",
+  "version": "1.0.0",
+  "autoValue": "unk",
+  "config": {
+    "endpoint": "[Your Endpoint, e.g. https://xxx.cognitiveservices.azure.com]",
+    "apiKey": "[Your API Key]"
+  },
+  "langList": {
+    "unk": "Automatic"
+  },
+  "scriptSHA256": "6778ed6d67333e3c9a0bd05d88798377e8b86da01a859ae9eb08bbd9bd91a37d",
+  "script": "function parseImageBase64(e){const r=(e||\"\").trim(),t=r.indexOf(\",\");if(r.startsWith(\"data:\")&&t>5&&r.slice(0,t).includes(\";base64\")){const e=r.slice(5,t);return{base64:r.slice(t+1).trim(),mimeType:e.split(\";\")[0]||\"image/png\"}}return{base64:r,mimeType:\"image/png\"}}function base64ToUint8Array(e){const r=atob(e.replace(/\\s+/g,\"\")),t=new Uint8Array(r.length);for(let e=0;e<r.length;e+=1)t[e]=r.charCodeAt(e);return t}function getOcrError(e,r){if(e&&e.response){const r=e.response.data;if(\"string\"==typeof r)return r;if(r&&\"object\"==typeof r){const e=r.message||r.Message||r.error&&r.error.message||r.error,t=r.code||r.Code||r.errorCode;if(e)return t?`${t}: ${e}`:String(e)}}return e instanceof Error?e.message:r}async function getOcrText(e,r,t){const n=t||{},o=(n.endpoint||\"\").replace(/\\/+$/,\"\"),a=n.apiKey||\"\",i=n.language||\"unk\";if(!o||!a)throw new Error(\"Missing Azure Computer Vision endpoint or apiKey\");try{const{base64:t}=parseImageBase64(e),n=`${o}/vision/v3.2/ocr?language=${encodeURIComponent(String(i))}&detectOrientation=true&model-version=latest`,s=await r.post(n,base64ToUint8Array(t),{headers:{\"Ocp-Apim-Subscription-Key\":a,\"Content-Type\":\"application/octet-stream\"}});if(s.data&&s.data.error)throw new Error(s.data.error.message||\"Azure Computer Vision OCR request failed\");const c=Array.isArray(s.data&&s.data.regions)?s.data.regions:[],g=[];return c.forEach(e=>{(Array.isArray(e&&e.lines)?e.lines:[]).forEach(e=>{const r=(Array.isArray(e&&e.words)?e.words:[]).map(e=>String(e&&e.text||\"\")).join(\" \").trim();r&&g.push(r)})}),g.join(\"\\n\")}catch(e){throw new Error(getOcrError(e,\"Azure Computer Vision OCR request failed\"))}}window.getOcrText=getOcrText;"
+}

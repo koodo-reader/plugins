@@ -19,7 +19,7 @@ const path = require("path");
 const { minify } = require("terser");
 
 const ROOT = path.join(__dirname, "..");
-const PLUGIN_TYPES = ["translation", "dictionary", "voice"];
+const PLUGIN_TYPES = ["translation", "dictionary", "voice", "ocr"];
 const MINIFY_OPTIONS = {
   compress: { passes: 2 },
   mangle: true,

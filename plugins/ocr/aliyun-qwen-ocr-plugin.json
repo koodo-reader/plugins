@@ -1,0 +1,18 @@
+{
+  "identifier": "aliyun-qwen-ocr-plugin",
+  "type": "ocr",
+  "displayName": "Qwen OCR",
+  "icon": "ocr",
+  "version": "1.0.0",
+  "autoValue": "auto",
+  "config": {
+    "apiKey": "[Your DashScope API Key]",
+    "model": "qwen-vl-ocr",
+    "baseUrl": "https://dashscope.aliyuncs.com/compatible-mode/v1"
+  },
+  "langList": {
+    "auto": "Automatic"
+  },
+  "scriptSHA256": "e769aef0c89fd2bcf03dbf973871fe9065979f84241eb7cab3ec6c9f385fea18",
+  "script": "function parseImageBase64(e){const r=(e||\"\").trim(),t=r.indexOf(\",\");if(r.startsWith(\"data:\")&&t>5&&r.slice(0,t).includes(\";base64\")){const e=r.slice(5,t).split(\";\")[0]||\"image/png\";return{base64:r.slice(t+1).trim(),mimeType:e,dataUrl:r}}return{base64:r,mimeType:\"image/png\",dataUrl:`data:image/png;base64,${r}`}}function normalizeOcrText(e){return\"string\"!=typeof e?\"\":e.replace(/\\r\\n?/g,\"\\n\").trim()}function extractContent(e){return\"string\"==typeof e?e:Array.isArray(e)?e.map(e=>\"string\"==typeof e?e:e&&\"object\"==typeof e&&\"text\"in e?String(e.text||\"\"):\"\").filter(Boolean).join(\"\\n\"):\"\"}function getOcrError(e,r){if(e&&e.response){const r=e.response.data;if(\"string\"==typeof r)return r;if(r&&\"object\"==typeof r){const e=r.message||r.Message||r.error&&r.error.message||r.error,t=r.code||r.Code||r.errorCode;if(e)return t?`${t}: ${e}`:String(e)}}return e instanceof Error?e.message:r}async function getOcrText(e,r,t){const a=t||{},o=a.apiKey||\"\";if(!o)throw new Error(\"Missing DashScope apiKey\");try{const t=(a.baseUrl||\"https://dashscope.aliyuncs.com/compatible-mode/v1\").replace(/\\/+$/,\"\"),s=a.model||\"qwen-vl-ocr\",{dataUrl:n}=parseImageBase64(e),i=a.prompt||\"请识别图片中的所有文字，按原文顺序输出，不要添加任何解释。\",c=await r.post(`${t}/chat/completions`,{model:s,stream:!1,messages:[{role:\"user\",content:[{type:\"image_url\",image_url:{url:n}},{type:\"text\",text:i}]}]},{headers:{Authorization:`Bearer ${o}`}});if(c.data&&c.data.error)throw new Error(c.data.error.message||\"Qwen OCR request failed\");return normalizeOcrText(extractContent(c.data&&c.data.choices&&c.data.choices[0]&&c.data.choices[0].message&&c.data.choices[0].message.content))}catch(e){throw new Error(getOcrError(e,\"Qwen OCR request failed\"))}}window.getOcrText=getOcrText;"
+}

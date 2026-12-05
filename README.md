@@ -2,7 +2,7 @@
 
 [中文文档](./README_CN.md)
 
-This repository contains the official plugins for [Koodo Reader](https://github.com/koodo-reader/koodo-reader), including translation plugins, dictionary plugins, and text-to-speech (TTS) voice plugins.
+This repository contains the official plugins for [Koodo Reader](https://github.com/koodo-reader/koodo-reader), including translation plugins, dictionary plugins, text-to-speech (TTS) voice plugins, and optical character recognition (OCR) plugins.
 
 ## Repository Structure
 
@@ -10,11 +10,13 @@ This repository contains the official plugins for [Koodo Reader](https://github.
 ├── code/
 │   ├── translation/   # Translation plugin source code
 │   ├── dictionary/    # Dictionary plugin source code
-│   └── voice/         # Voice (TTS) plugin source code
+│   ├── voice/         # Voice (TTS) plugin source code
+│   └── ocr/           # OCR plugin source code
 ├── plugins/
 │   ├── translation/   # Compiled translation plugin JSON files
 │   ├── dictionary/    # Compiled dictionary plugin JSON files
-│   └── voice/         # Compiled voice (TTS) plugin JSON files
+│   ├── voice/         # Compiled voice (TTS) plugin JSON files
+│   └── ocr/           # Compiled OCR plugin JSON files
 ├── utils/             # Utility scripts (e.g., SHA256 hash generation)
 ├── index.js           # Entry point / helper runtime
 └── package.json       # Node.js project manifest
@@ -82,6 +84,23 @@ Each plugin is defined as a JSON file with the following structure:
 }
 ```
 
+**OCR plugins:**
+
+```json
+{
+  "identifier": "plugin-identifier",
+  "type": "ocr",
+  "displayName": "Display Name",
+  "icon": "ocr",
+  "version": "1.0.0",
+  "autoValue": "auto",
+  "config": {},
+  "langList": { "auto": "Automatic" },
+  "scriptSHA256": "<sha256 of the script field>",
+  "script": "<minified JavaScript function>"
+}
+```
+
 ## Script API
 
 ### Translation Script
@@ -116,6 +135,23 @@ async function getDictText(text, from, to, axios, t, config) {
 }
 window.getDictText = getDictText;
 ```
+
+### OCR Script
+
+The `script` field must expose a `getOcrText` function:
+
+```javascript
+async function getOcrText(imageBase64, axios, config) {
+  // imageBase64 - image data, either raw base64 or a data URL
+  // axios       - axios instance for HTTP requests
+  // config      - user-provided configuration (the selected OCR language is
+  //               passed as config.language by Koodo Reader)
+  return "recognized text"; // plain text, one line per recognized text line
+}
+window.getOcrText = getOcrText;
+```
+
+Unlike translation and dictionary plugins, OCR plugins should throw an `Error` when a request fails, so the reader can show the failure instead of inserting an error message into the scanned page.
 
 ### Voice Script
 
@@ -155,7 +191,7 @@ global.getTTSVoice = getTTSVoice;
 
 ### `utils/buildPlugins.js`
 
-Plugin build script: minifies the source with terser, writes it into the `script` field of the plugin JSON, then stores the SHA-256 of that string in `scriptSHA256` for Koodo Reader integrity checks. Sources are matched by `identifier` (e.g. `plugins/voice/minimax-tts-voice-plugin.json` ↔ `code/voice/minimaxTTSVoice.js`); only these two fields are rewritten, the rest of the file keeps its formatting.
+Plugin build script: minifies the source with terser, writes it into the `script` field of the plugin JSON, then stores the SHA-256 of that string in `scriptSHA256` for Koodo Reader integrity checks. Sources are matched by `identifier` (e.g. `plugins/voice/minimax-tts-voice-plugin.json` ↔ `code/voice/minimaxTTSVoice.js`); only these two fields are rewritten, the rest of the file keeps its formatting. All four plugin types (`translation`, `dictionary`, `voice`, `ocr`) are built.
 
 ```bash
 node utils/buildPlugins.js                        # build all plugins

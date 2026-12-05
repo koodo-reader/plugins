@@ -2,7 +2,7 @@
 
 [English](./README.md)
 
-本仓库包含 [Koodo Reader](https://github.com/koodo-reader/koodo-reader) 所使用的官方插件，涵盖翻译插件、词典插件以及文字转语音（TTS）插件。
+本仓库包含 [Koodo Reader](https://github.com/koodo-reader/koodo-reader) 所使用的官方插件，涵盖翻译插件、词典插件、文字转语音（TTS）插件以及光学字符识别（OCR）插件。
 
 ## 仓库结构
 
@@ -10,11 +10,13 @@
 ├── code/
 │   ├── translation/   # 翻译插件源代码
 │   ├── dictionary/    # 词典插件源代码
-│   └── voice/         # 语音（TTS）插件源代码
+│   ├── voice/         # 语音（TTS）插件源代码
+│   └── ocr/           # OCR 插件源代码
 ├── plugins/
 │   ├── translation/   # 编译后的翻译插件 JSON 文件
 │   ├── dictionary/    # 编译后的词典插件 JSON 文件
-│   └── voice/         # 编译后的语音（TTS）插件 JSON 文件
+│   ├── voice/         # 编译后的语音（TTS）插件 JSON 文件
+│   └── ocr/           # 编译后的 OCR 插件 JSON 文件
 ├── utils/             # 工具脚本（如 SHA256 哈希生成）
 ├── index.js           # 入口文件 / 辅助运行时
 └── package.json       # Node.js 项目配置文件
@@ -84,6 +86,23 @@
 }
 ```
 
+**OCR 插件：**
+
+```json
+{
+  "identifier": "插件标识符",
+  "type": "ocr",
+  "displayName": "显示名称",
+  "icon": "ocr",
+  "version": "1.0.0",
+  "autoValue": "auto",
+  "config": {},
+  "langList": { "auto": "Automatic" },
+  "scriptSHA256": "<script 字段的 SHA256 哈希>",
+  "script": "<压缩后的 JavaScript 函数>"
+}
+```
+
 ## 脚本 API
 
 ### 翻译脚本
@@ -118,6 +137,23 @@ async function getDictText(text, from, to, axios, t, config) {
 }
 window.getDictText = getDictText;
 ```
+
+### OCR 脚本
+
+`script` 字段须暴露 `getOcrText` 函数：
+
+```javascript
+async function getOcrText(imageBase64, axios, config) {
+  // imageBase64 - 图片数据，可以是纯 base64 或 data URL
+  // axios       - 用于 HTTP 请求的 axios 实例
+  // config      - 用户配置对象（Koodo Reader 会把选中的 OCR 语言
+  //               通过 config.language 传入）
+  return "识别出的文字"; // 纯文本，每行对应一行识别结果
+}
+window.getOcrText = getOcrText;
+```
+
+与翻译、词典插件不同，OCR 插件在请求失败时应抛出 `Error`，以便阅读器提示失败，而不是把错误信息插入扫描页。
 
 ### 语音脚本
 
@@ -157,7 +193,7 @@ global.getTTSVoice = getTTSVoice;
 
 ### `utils/buildPlugins.js`
 
-插件构建脚本：用 terser 压缩源码并写入插件 JSON 的 `script` 字段，再计算 SHA-256 写入 `scriptSHA256`，供 Koodo Reader 验证插件完整性。源文件按 `identifier` 自动匹配（如 `plugins/voice/minimax-tts-voice-plugin.json` ↔ `code/voice/minimaxTTSVoice.js`），只改写这两个字段，保留文件其余格式。
+插件构建脚本：用 terser 压缩源码并写入插件 JSON 的 `script` 字段，再计算 SHA-256 写入 `scriptSHA256`，供 Koodo Reader 验证插件完整性。源文件按 `identifier` 自动匹配（如 `plugins/voice/minimax-tts-voice-plugin.json` ↔ `code/voice/minimaxTTSVoice.js`），只改写这两个字段，保留文件其余格式。支持全部四种插件类型（`translation`、`dictionary`、`voice`、`ocr`）。
 
 ```bash
 node utils/buildPlugins.js                        # 构建全部插件

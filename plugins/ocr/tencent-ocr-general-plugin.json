@@ -1,0 +1,18 @@
+{
+  "identifier": "tencent-ocr-general-plugin",
+  "type": "ocr",
+  "displayName": "Tencent Cloud OCR (General)",
+  "icon": "ocr",
+  "version": "1.0.0",
+  "autoValue": "auto",
+  "config": {
+    "secretId": "[Your Secret ID]",
+    "secretKey": "[Your Secret Key]",
+    "region": "ap-beijing"
+  },
+  "langList": {
+    "auto": "Automatic"
+  },
+  "scriptSHA256": "8dd217c841a4cd05d2b4aa567a20c9a232f8e9bdd9410c0a679e3703e20999be",
+  "script": "function parseImageBase64(e){const t=(e||\"\").trim(),r=t.indexOf(\",\");if(t.startsWith(\"data:\")&&r>5&&t.slice(0,r).includes(\";base64\")){const e=t.slice(5,r);return{base64:t.slice(r+1).trim(),mimeType:e.split(\";\")[0]||\"image/png\"}}return{base64:t,mimeType:\"image/png\"}}function getOcrError(e,t){if(e&&e.response){const t=e.response.data;if(\"string\"==typeof t)return t;if(t&&\"object\"==typeof t){const e=t.Response||t,r=e.message||e.Message||e.Error&&e.Error.Message||t.error&&t.error.message||t.error,n=e.code||e.Code||e.Error&&e.Error.Code;if(r)return n?`${n}: ${r}`:String(r)}}return e instanceof Error?e.message:t}function toHex(e){return Array.from(new Uint8Array(e)).map(e=>e.toString(16).padStart(2,\"0\")).join(\"\")}async function sha256Hex(e){const t=\"string\"==typeof e?(new TextEncoder).encode(e):e;return toHex(await crypto.subtle.digest(\"SHA-256\",t))}async function hmacSha256(e,t,r){const n=\"string\"==typeof e?(new TextEncoder).encode(e):e,a=\"string\"==typeof t?(new TextEncoder).encode(t):t,o=await crypto.subtle.importKey(\"raw\",n,{name:\"HMAC\",hash:\"SHA-256\"},!1,[\"sign\"]),s=await crypto.subtle.sign(\"HMAC\",o,a);return\"hex\"===r?toHex(s):new Uint8Array(s)}function getDate(e){const t=new Date(1e3*e);return`${t.getUTCFullYear()}-${String(t.getUTCMonth()+1).padStart(2,\"0\")}-${String(t.getUTCDate()).padStart(2,\"0\")}`}async function recognizeWithTencent(e,t,r,n){const a=n.secretId||\"\",o=n.secretKey||\"\",s=n.region||\"ap-beijing\";if(!a||!o)throw new Error(\"Missing Tencent Cloud secretId or secretKey\");try{const{base64:n}=parseImageBase64(t),i=\"ocr.tencentcloudapi.com\",c=\"ocr\",g=\"2018-11-19\",p=Math.floor(Date.now()/1e3),d=getDate(p),u=JSON.stringify({ImageBase64:n}),h=\"content-type;host\",f=[\"POST\",\"/\",\"\",`content-type:application/json; charset=utf-8\\nhost:${i}\\n`,h,await sha256Hex(u)].join(\"\\n\"),T=`${d}/${c}/tc3_request`,m=[\"TC3-HMAC-SHA256\",String(p),T,await sha256Hex(f)].join(\"\\n\"),y=await hmacSha256(`TC3${o}`,d),w=await hmacSha256(y,c),C=await hmacSha256(w,\"tc3_request\"),S=`TC3-HMAC-SHA256 Credential=${a}/${T}, SignedHeaders=${h}, Signature=${await hmacSha256(C,m,\"hex\")}`,l=await r.post(`https://${i}/`,u,{headers:{Authorization:S,\"Content-Type\":\"application/json; charset=utf-8\",\"X-TC-Action\":e,\"X-TC-Timestamp\":String(p),\"X-TC-Version\":g,\"X-TC-Region\":s}});if(l.data&&l.data.Response&&l.data.Response.Error)throw new Error(`${l.data.Response.Error.Code}: ${l.data.Response.Error.Message||\"Tencent OCR request failed\"}`);return(Array.isArray(l.data&&l.data.Response&&l.data.Response.TextDetections)?l.data.Response.TextDetections:[]).map(e=>String(e&&e.DetectedText||\"\")).filter(Boolean).join(\"\\n\")}catch(e){throw new Error(getOcrError(e,\"Tencent OCR request failed\"))}}async function getOcrText(e,t,r){return recognizeWithTencent(\"GeneralBasicOCR\",e,t,r||{})}window.getOcrText=getOcrText;"
+}

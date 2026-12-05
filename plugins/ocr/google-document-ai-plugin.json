@@ -1,0 +1,19 @@
+{
+  "identifier": "google-document-ai-plugin",
+  "type": "ocr",
+  "displayName": "Google Document AI",
+  "icon": "google",
+  "version": "1.0.0",
+  "autoValue": "auto",
+  "config": {
+    "accessToken": "[Your OAuth Access Token]",
+    "projectId": "[Your Project ID]",
+    "location": "us",
+    "processorId": "[Your Processor ID]"
+  },
+  "langList": {
+    "auto": "Automatic"
+  },
+  "scriptSHA256": "ad7c6bf334c64994959f2d94a1af0728fe16b18866182ad7fe69c02038164fe2",
+  "script": "function parseImageBase64(e){const r=(e||\"\").trim(),t=r.indexOf(\",\");if(r.startsWith(\"data:\")&&t>5&&r.slice(0,t).includes(\";base64\")){const e=r.slice(5,t);return{base64:r.slice(t+1).trim(),mimeType:e.split(\";\")[0]||\"image/png\"}}return{base64:r,mimeType:\"image/png\"}}function normalizeOcrText(e){return\"string\"!=typeof e?\"\":e.replace(/\\r\\n?/g,\"\\n\").trim()}function getOcrError(e,r){if(e&&e.response){const r=e.response.data;if(\"string\"==typeof r)return r;if(r&&\"object\"==typeof r){const e=r.message||r.Message||r.error&&r.error.message||r.error,t=r.code||r.Code||r.errorCode;if(e)return t?`${t}: ${e}`:String(e)}}return e instanceof Error?e.message:r}async function getOcrText(e,r,t){const o=t||{},n=o.accessToken||\"\",s=o.projectId||\"\",a=o.location||\"us\",c=o.processorId||\"\";if(!n||!s||!c)throw new Error(\"Missing Google Document AI accessToken, projectId or processorId\");try{const{base64:t,mimeType:i}=parseImageBase64(e),m=`${(o.endpoint||`https://${a}-documentai.googleapis.com`).replace(/\\/+$/,\"\")}/v1/projects/${encodeURIComponent(String(s))}/locations/${encodeURIComponent(String(a))}/processors/${encodeURIComponent(String(c))}:process`,p=await r.post(m,{rawDocument:{content:t,mimeType:i}},{headers:{Authorization:`Bearer ${n}`}});if(p.data&&p.data.error)throw new Error(p.data.error.message||\"Google Document AI request failed\");return normalizeOcrText(p.data&&p.data.document&&p.data.document.text)}catch(e){throw new Error(getOcrError(e,\"Google Document AI request failed\"))}}window.getOcrText=getOcrText;"
+}

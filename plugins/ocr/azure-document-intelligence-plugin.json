@@ -1,0 +1,18 @@
+{
+  "identifier": "azure-document-intelligence-plugin",
+  "type": "ocr",
+  "displayName": "Azure Document Intelligence",
+  "icon": "ocr",
+  "version": "1.0.0",
+  "autoValue": "auto",
+  "config": {
+    "endpoint": "[Your Endpoint, e.g. https://xxx.cognitiveservices.azure.com]",
+    "apiKey": "[Your API Key]",
+    "modelId": "prebuilt-read"
+  },
+  "langList": {
+    "auto": "Automatic"
+  },
+  "scriptSHA256": "5024ce44f9f4c5af557d26b9e205e8b2857bd1f804acef8b46e2fe8e38d27953",
+  "script": "function parseImageBase64(e){const t=(e||\"\").trim(),r=t.indexOf(\",\");if(t.startsWith(\"data:\")&&r>5&&t.slice(0,r).includes(\";base64\")){const e=t.slice(5,r);return{base64:t.slice(r+1).trim(),mimeType:e.split(\";\")[0]||\"image/png\"}}return{base64:t,mimeType:\"image/png\"}}function base64ToUint8Array(e){const t=atob(e.replace(/\\s+/g,\"\")),r=new Uint8Array(t.length);for(let e=0;e<t.length;e+=1)r[e]=t.charCodeAt(e);return r}function normalizeOcrText(e){return\"string\"!=typeof e?\"\":e.replace(/\\r\\n?/g,\"\\n\").trim()}function getOcrError(e,t){if(e&&e.response){const t=e.response.data;if(\"string\"==typeof t)return t;if(t&&\"object\"==typeof t){const e=t.message||t.Message||t.error&&t.error.message||t.error,r=t.code||t.Code||t.errorCode;if(e)return r?`${r}: ${e}`:String(e)}}return e instanceof Error?e.message:t}function sleep(e){return new Promise(t=>setTimeout(t,e))}async function getOcrText(e,t,r){const n=r||{},a=(n.endpoint||\"\").replace(/\\/+$/,\"\"),o=n.apiKey||\"\",i=n.modelId||\"prebuilt-read\",s=n.apiVersion||\"2024-11-30\";if(!a||!o)throw new Error(\"Missing Azure Document Intelligence endpoint or apiKey\");try{const{base64:r}=parseImageBase64(e),n=`${a}/documentintelligence/documentModels/${encodeURIComponent(i)}:analyze?api-version=${encodeURIComponent(String(s))}`,c=await t.post(n,base64ToUint8Array(r),{headers:{\"Ocp-Apim-Subscription-Key\":o,\"Content-Type\":\"application/octet-stream\"}});if(c.data&&c.data.analyzeResult&&c.data.analyzeResult.content)return normalizeOcrText(c.data.analyzeResult.content);const l=c.headers||{},u=l[\"operation-location\"]||l[\"Operation-Location\"];if(!u)throw new Error(\"Missing Azure operation location\");for(let e=0;e<20;e+=1){await sleep(1e3);const e=await t.get(u,{headers:{\"Ocp-Apim-Subscription-Key\":o}}),r=e.data&&e.data.status;if(\"succeeded\"===r)return normalizeOcrText(e.data.analyzeResult&&e.data.analyzeResult.content);if(\"failed\"===r)throw new Error(e.data.error&&e.data.error.message||\"Azure Document Intelligence analysis failed\")}throw new Error(\"Azure Document Intelligence analysis timed out\")}catch(e){throw new Error(getOcrError(e,\"Azure Document Intelligence request failed\"))}}window.getOcrText=getOcrText;"
+}

@@ -1,0 +1,16 @@
+{
+  "identifier": "deepseek-ocr-plugin",
+  "type": "ocr",
+  "displayName": "DeepSeek OCR",
+  "icon": "ocr",
+  "version": "1.0.0",
+  "autoValue": "auto",
+  "config": {
+    "apiKey": ""
+  },
+  "langList": {
+    "auto": "Automatic"
+  },
+  "scriptSHA256": "eaff182e8e2af814179c4cf3bf669f6082bc8661a018b12186ecca72255561d3",
+  "script": "const imageExtensions={\"image/jpeg\":\"jpg\",\"image/jpg\":\"jpg\",\"image/png\":\"png\",\"image/webp\":\"webp\",\"image/gif\":\"gif\",\"image/bmp\":\"bmp\",\"image/tiff\":\"tiff\"};function parseImageBase64(e){const r=(e||\"\").trim(),t=r.indexOf(\",\");if(r.startsWith(\"data:\")&&t>5&&r.slice(0,t).includes(\";base64\")){const e=r.slice(5,t);return{base64:r.slice(t+1).trim(),mimeType:e.split(\";\")[0]||\"image/png\"}}return{base64:r,mimeType:\"image/png\"}}function base64ToUint8Array(e){const r=atob(e.replace(/\\s+/g,\"\")),t=new Uint8Array(r.length);for(let e=0;e<r.length;e+=1)t[e]=r.charCodeAt(e);return t}function normalizeOcrText(e){return\"string\"!=typeof e?\"\":e.replace(/\\r\\n?/g,\"\\n\").trim()}function stripLayoutMarkers(e){return e.replace(/<｜box｜>\\[\\[[^\\]]*\\]\\]<｜\\/box｜>/g,\"\").replace(/<｜[^｜>\\n]*｜>/g,\"\")}function getOcrError(e,r){if(e&&e.response){const r=e.response.data;if(\"string\"==typeof r)return r;if(r&&\"object\"==typeof r){const e=r.message||r.Message||r.error&&r.error.message||r.error,t=r.code||r.Code||r.errorCode;if(e)return t?`${t}: ${e}`:String(e)}}return e instanceof Error?e.message:r}async function getOcrText(e,r,t){const a=(t||{}).apiKey||\"\";if(!a)throw new Error(\"Missing DeepSeek apiKey\");try{const{base64:t,mimeType:n}=parseImageBase64(e),i=imageExtensions[n.toLowerCase()]||\"png\",o=new FormData;o.append(\"file\",new Blob([base64ToUint8Array(t)],{type:n}),`image.${i}`),o.append(\"purpose\",\"text_recognition\");const s=await r.post(\"https://api.deepseek.com/v1/tools/ocr\",o,{headers:{Authorization:`Bearer ${a}`}}),p=\"string\"==typeof s.data?JSON.parse(s.data):s.data;if(p&&p.error)throw new Error(p.error.message||\"DeepSeek OCR request failed\");return normalizeOcrText((Array.isArray(p&&p.pages)?p.pages:[]).map(e=>stripLayoutMarkers(String(e&&e.text||\"\"))).filter(Boolean).join(\"\\n\"))}catch(e){throw new Error(getOcrError(e,\"DeepSeek OCR request failed\"))}}window.getOcrText=getOcrText;"
+}

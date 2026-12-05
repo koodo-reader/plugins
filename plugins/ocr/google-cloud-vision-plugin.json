@@ -1,0 +1,16 @@
+{
+  "identifier": "google-cloud-vision-plugin",
+  "type": "ocr",
+  "displayName": "Google Cloud Vision",
+  "icon": "google",
+  "version": "1.0.0",
+  "autoValue": "auto",
+  "config": {
+    "apiKey": "[Your API Key]"
+  },
+  "langList": {
+    "auto": "Automatic"
+  },
+  "scriptSHA256": "55dd8efde0d0a18b02cab7f0bf316d9b8e02d7b082174f8c4b22bd159a54e902",
+  "script": "function parseImageBase64(e){const r=(e||\"\").trim(),t=r.indexOf(\",\");if(r.startsWith(\"data:\")&&t>5&&r.slice(0,t).includes(\";base64\")){const e=r.slice(5,t);return{base64:r.slice(t+1).trim(),mimeType:e.split(\";\")[0]||\"image/png\"}}return{base64:r,mimeType:\"image/png\"}}function normalizeOcrText(e){return\"string\"!=typeof e?\"\":e.replace(/\\r\\n?/g,\"\\n\").trim()}function getOcrError(e,r){if(e&&e.response){const r=e.response.data;if(\"string\"==typeof r)return r;if(r&&\"object\"==typeof r){const e=r.message||r.Message||r.error&&r.error.message||r.error,t=r.code||r.Code||r.errorCode;if(e)return t?`${t}: ${e}`:String(e)}}return e instanceof Error?e.message:r}async function getOcrText(e,r,t){const o=t||{},n=o.apiKey||\"\";if(!n)throw new Error(\"Missing Google Cloud Vision apiKey\");try{const{base64:t}=parseImageBase64(e),s=(o.endpoint||\"https://vision.googleapis.com/v1/images:annotate\").replace(/\\/+$/,\"\"),i=o.featureType||\"TEXT_DETECTION\",a=await r.post(`${s}?key=${encodeURIComponent(n)}`,{requests:[{image:{content:t},features:[{type:i}]}]}),c=a.data&&a.data.responses&&a.data.responses[0];if(c&&c.error)throw new Error(c.error.message||\"Google Vision request failed\");const g=c&&(c.fullTextAnnotation||c.textAnnotations&&c.textAnnotations[0]);return normalizeOcrText(g&&(g.text||g.description))}catch(e){throw new Error(getOcrError(e,\"Google Cloud Vision request failed\"))}}window.getOcrText=getOcrText;"
+}

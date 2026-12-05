@@ -1,0 +1,18 @@
+{
+  "identifier": "amazon-textract-plugin",
+  "type": "ocr",
+  "displayName": "Amazon Textract",
+  "icon": "ocr",
+  "version": "1.0.0",
+  "autoValue": "auto",
+  "config": {
+    "accessKeyId": "[Your Access Key ID]",
+    "secretAccessKey": "[Your Secret Access Key]",
+    "region": "us-east-1"
+  },
+  "langList": {
+    "auto": "Automatic"
+  },
+  "scriptSHA256": "d3ced03aefb4543bc6f10c71c3570e451f8269e3240a47e498d06fbfedf857f4",
+  "script": "function parseImageBase64(e){const t=(e||\"\").trim(),a=t.indexOf(\",\");if(t.startsWith(\"data:\")&&a>5&&t.slice(0,a).includes(\";base64\")){const e=t.slice(5,a);return{base64:t.slice(a+1).trim(),mimeType:e.split(\";\")[0]||\"image/png\"}}return{base64:t,mimeType:\"image/png\"}}function getOcrError(e,t){if(e&&e.response){const t=e.response.data;if(\"string\"==typeof t)return t;if(t&&\"object\"==typeof t){const e=t.message||t.Message||t.__type||t.error&&t.error.message||t.error,a=t.code||t.Code||t.__type;if(e)return a?`${a}: ${e}`:String(e)}}return e instanceof Error?e.message:t}function toHex(e){return Array.from(new Uint8Array(e)).map(e=>e.toString(16).padStart(2,\"0\")).join(\"\")}async function sha256Hex(e){const t=\"string\"==typeof e?(new TextEncoder).encode(e):e;return toHex(await crypto.subtle.digest(\"SHA-256\",t))}async function hmacSha256(e,t,a){const r=\"string\"==typeof e?(new TextEncoder).encode(e):e,n=\"string\"==typeof t?(new TextEncoder).encode(t):t,s=await crypto.subtle.importKey(\"raw\",r,{name:\"HMAC\",hash:\"SHA-256\"},!1,[\"sign\"]),o=await crypto.subtle.sign(\"HMAC\",s,n);return\"hex\"===a?toHex(o):new Uint8Array(o)}async function getOcrText(e,t,a){const r=a||{},n=r.accessKeyId||\"\",s=r.secretAccessKey||\"\",o=r.region||\"us-east-1\",i=r.sessionToken||\"\";if(!n||!s)throw new Error(\"Missing AWS accessKeyId or secretAccessKey\");try{const{base64:a}=parseImageBase64(e),r=`textract.${o}.amazonaws.com`,c=\"/\",m=\"textract\",p=JSON.stringify({Document:{Bytes:a}}),g=new Date,y=g.toISOString().replace(/[:-]|\\.\\d{3}/g,\"\").slice(0,15)+\"Z\",d=g.toISOString().slice(0,10).replace(/-/g,\"\"),u=[[\"content-type\",\"application/x-amz-json-1.1\"],[\"host\",r],[\"x-amz-date\",y],[\"x-amz-target\",\"Textract.DetectDocumentText\"]];i&&u.push([\"x-amz-security-token\",i]),u.sort((e,t)=>e[0].localeCompare(t[0]));const h=u.map(([e,t])=>`${e}:${t.trim()}\\n`).join(\"\"),w=u.map(([e])=>e).join(\";\"),x=[\"POST\",c,\"\",h,w,await sha256Hex(p)].join(\"\\n\"),f=\"AWS4-HMAC-SHA256\",S=`${d}/${o}/${m}/aws4_request`,l=[f,y,S,await sha256Hex(x)].join(\"\\n\"),A=await hmacSha256(`AWS4${s}`,d),T=await hmacSha256(A,o),$=await hmacSha256(T,m),H=await hmacSha256($,\"aws4_request\"),z={\"Content-Type\":\"application/x-amz-json-1.1\",\"X-Amz-Date\":y,\"X-Amz-Target\":\"Textract.DetectDocumentText\",Authorization:`${f} Credential=${n}/${S}, SignedHeaders=${w}, Signature=${await hmacSha256(H,l,\"hex\")}`};i&&(z[\"X-Amz-Security-Token\"]=i);const E=await t.post(`https://${r}${c}`,p,{headers:z});if(E.data&&E.data.__type)throw new Error(E.data.message||E.data.__type);return(Array.isArray(E.data&&E.data.Blocks)?E.data.Blocks:[]).filter(e=>e&&\"LINE\"===e.BlockType).map(e=>String(e&&e.Text||\"\")).filter(Boolean).join(\"\\n\")}catch(e){throw new Error(getOcrError(e,\"Amazon Textract request failed\"))}}window.getOcrText=getOcrText;"
+}

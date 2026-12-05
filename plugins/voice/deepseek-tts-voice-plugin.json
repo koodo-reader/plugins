@@ -1,0 +1,13 @@
+{
+  "identifier": "deepseek-tts-voice-plugin",
+  "type": "voice",
+  "displayName": "DeepSeek TTS",
+  "icon": "speaker",
+  "version": "1.0.0",
+  "config": {
+    "apiKey": ""
+  },
+  "voiceList": [],
+  "scriptSHA256": "92e3288c60b3a533456a770bbed15bcec362d91d44729932947951b2bbd7e2e2",
+  "script": "const getAudioPath=async(e,t,o,i)=>{const a=require(\"path\"),l=require(\"fs\");let n=(new Date).getTime()+\".wav\";return l.existsSync(a.join(o,\"tts\"))?(l.writeFileSync(a.join(o,\"tts\",n),await getTTSAudio(e,i)),console.log(\"folder already exists\")):(l.mkdirSync(a.join(o,\"tts\")),l.writeFileSync(a.join(o,\"tts\",n),await getTTSAudio(e,i)),console.log(\"folder created successfully\")),a.join(o,\"tts\",n)},getTTSAudio=async(e,t)=>{let o=t.apiKey||\"\";if(!o)return Promise.reject(\"Missing API Key\");let i={text:e,voice_id:t.voiceId||\"stella\",format:\"wav\"};const a=require(\"axios\");return new Promise((e,t)=>{a.post(\"https://api.deepseek.com/v1/tools/tts\",i,{headers:{Authorization:`Bearer ${o}`,\"Content-Type\":\"application/json\"},responseType:\"arraybuffer\"}).then(t=>{e(Buffer.from(t.data))}).catch(e=>{console.log(e),t(\"\")})})},getTTSVoice=async e=>[{voiceId:\"stella\",name:\"海星 Stella\",gender:\"female\",locale:\"zh-CN\"},{voiceId:\"tide\",name:\"暗潮 Tide\",gender:\"male\",locale:\"zh-CN\"}].map(t=>({name:t.voiceId,gender:t.gender,locale:t.locale,displayName:`DeepSeek TTS - ${t.name} - ${\"female\"===t.gender?\"Female\":\"Male\"}`,plugin:\"deepseek-tts-voice-plugin\",config:{...e,voiceId:t.voiceId}}));global.getAudioPath=getAudioPath,global.getTTSVoice=getTTSVoice;"
+}

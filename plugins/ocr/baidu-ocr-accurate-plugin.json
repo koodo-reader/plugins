@@ -1,0 +1,26 @@
+{
+  "identifier": "baidu-ocr-accurate-plugin",
+  "type": "ocr",
+  "displayName": "Baidu OCR (Accurate)",
+  "icon": "baidu",
+  "version": "1.0.0",
+  "autoValue": "CHN_ENG",
+  "config": {
+    "apiKey": "[Your API Key]",
+    "secretKey": "[Your Secret Key]"
+  },
+  "langList": {
+    "CHN_ENG": "Chinese & English",
+    "ENG": "English",
+    "JAP": "Japanese",
+    "KOR": "Korean",
+    "FRE": "French",
+    "GER": "German",
+    "SPA": "Spanish",
+    "POR": "Portuguese",
+    "ITA": "Italian",
+    "RUS": "Russian"
+  },
+  "scriptSHA256": "fac13f23de0613bfc9f6761f54fe8c4a41f66ccf834c25a1be44bdcc0731c65f",
+  "script": "const tokenCache=new Map;function parseImageBase64(e){const t=(e||\"\").trim(),r=t.indexOf(\",\");if(t.startsWith(\"data:\")&&r>5&&t.slice(0,r).includes(\";base64\")){const e=t.slice(5,r);return{base64:t.slice(r+1).trim(),mimeType:e.split(\";\")[0]||\"image/png\"}}return{base64:t,mimeType:\"image/png\"}}function getOcrError(e,t){if(e&&e.response){const t=e.response.data;if(\"string\"==typeof t)return t;if(t&&\"object\"==typeof t){const e=t.message||t.Message||t.errorMsg||t.error&&t.error.message||t.error,r=t.code||t.Code||t.errorCode;if(e)return r?`${r}: ${e}`:String(e)}}return e instanceof Error?e.message:t}async function getAccessToken(e,t,r){const a=`${e}:${t}`,n=tokenCache.get(a);if(n&&n.expiresAt>Date.now())return n.token;const s=await r.post(\"https://aip.baidubce.com/oauth/2.0/token\",null,{params:{grant_type:\"client_credentials\",client_id:e,client_secret:t}});if(!s.data||!s.data.access_token)throw new Error(s.data&&s.data.error_description||\"Failed to get Baidu OCR access token\");const o=Number(s.data.expires_in)||2592e3;return tokenCache.set(a,{token:s.data.access_token,expiresAt:Date.now()+1e3*Math.max(60,o-60)}),s.data.access_token}async function recognizeWithBaidu(e,t,r,a){const n=a.apiKey||\"\",s=a.secretKey||\"\";if(!n||!s)throw new Error(\"Missing Baidu OCR apiKey or secretKey\");try{const{base64:o}=parseImageBase64(t),i=await getAccessToken(n,s,r),c=new URLSearchParams;c.append(\"image\",o),a.language&&c.append(\"language_type\",String(a.language));const d=await r.post(e,c.toString(),{params:{access_token:i},headers:{\"Content-Type\":\"application/x-www-form-urlencoded\"}});if(d.data&&d.data.error_code)throw new Error(`${d.data.error_code}: ${d.data.error_msg||\"Baidu OCR request failed\"}`);return(Array.isArray(d.data&&d.data.words_result)?d.data.words_result:[]).map(e=>String(e&&e.words||\"\")).filter(Boolean).join(\"\\n\")}catch(e){throw new Error(getOcrError(e,\"Baidu OCR request failed\"))}}async function getOcrText(e,t,r){return recognizeWithBaidu(\"https://aip.baidubce.com/rest/2.0/ocr/v1/accurate_basic\",e,t,r||{})}window.getOcrText=getOcrText;"
+}

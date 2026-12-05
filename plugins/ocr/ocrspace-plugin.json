@@ -1,0 +1,28 @@
+{
+  "identifier": "ocrspace-plugin",
+  "type": "ocr",
+  "displayName": "OCR.space",
+  "icon": "ocr",
+  "version": "1.0.0",
+  "autoValue": "eng",
+  "config": {
+    "apiKey": "helloworld",
+    "ocrEngine": "2"
+  },
+  "langList": {
+    "auto": "Automatic",
+    "eng": "English",
+    "chs": "Chinese (Simplified)",
+    "cht": "Chinese (Traditional)",
+    "jpn": "Japanese",
+    "kor": "Korean",
+    "fre": "French",
+    "ger": "German",
+    "spa": "Spanish",
+    "ita": "Italian",
+    "por": "Portuguese",
+    "rus": "Russian"
+  },
+  "scriptSHA256": "0f556a9eb098a47fc8978e323dfd10d0bc568f11f2b3ec054667ba325eb0e42c",
+  "script": "function parseImageBase64(e){const r=(e||\"\").trim(),a=r.indexOf(\",\");if(r.startsWith(\"data:\")&&a>5&&r.slice(0,a).includes(\";base64\")){const e=r.slice(5,a).split(\";\")[0]||\"image/png\";return{base64:r.slice(a+1).trim(),mimeType:e,dataUrl:r}}return{base64:r,mimeType:\"image/png\",dataUrl:`data:image/png;base64,${r}`}}function normalizeOcrText(e){return\"string\"!=typeof e?\"\":e.replace(/\\r\\n?/g,\"\\n\").trim()}function getOcrError(e,r){if(e&&e.response){const r=e.response.data;if(\"string\"==typeof r)return r;if(r&&\"object\"==typeof r){const e=r.message||r.Message||r.error&&r.error.message||r.error,a=r.code||r.Code||r.errorCode;if(e)return a?`${a}: ${e}`:String(e)}}return e instanceof Error?e.message:r}async function getOcrText(e,r,a){const t=a||{},n=t.apiKey||\"helloworld\",s=t.language||\"auto\",i=t.ocrEngine||\"2\";try{const{dataUrl:a}=parseImageBase64(e),o=(t.endpoint||\"https://api.ocr.space/parse/image\").replace(/\\/+$/,\"\"),c=new FormData;c.append(\"base64Image\",a),c.append(\"language\",String(s)),c.append(\"OCREngine\",String(i)),c.append(\"isOverlayRequired\",\"false\");const g=await r.post(o,c,{headers:{apikey:n}});if(g.data&&g.data.IsErroredOnProcessing){const e=g.data.ErrorMessage;throw new Error(Array.isArray(e)?e.join(\"; \"):e||\"OCR.space request failed\")}return normalizeOcrText((Array.isArray(g.data&&g.data.ParsedResults)?g.data.ParsedResults:[]).map(e=>String(e&&e.ParsedText||\"\")).filter(Boolean).join(\"\\n\"))}catch(e){throw new Error(getOcrError(e,\"OCR.space request failed\"))}}window.getOcrText=getOcrText;"
+}
