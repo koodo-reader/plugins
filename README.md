@@ -153,12 +153,15 @@ global.getTTSVoice = getTTSVoice;
 
 ## Utilities
 
-### `utils/getCodeSHA256.js`
+### `utils/buildPlugins.js`
 
-A helper script that computes the SHA-256 hash of the `script` field in a plugin JSON file. This hash is stored in the `scriptSHA256` field and is used by Koodo Reader to verify plugin integrity.
+Plugin build script: minifies the source with terser, writes it into the `script` field of the plugin JSON, then stores the SHA-256 of that string in `scriptSHA256` for Koodo Reader integrity checks. Sources are matched by `identifier` (e.g. `plugins/voice/minimax-tts-voice-plugin.json` ↔ `code/voice/minimaxTTSVoice.js`); only these two fields are rewritten, the rest of the file keeps its formatting.
 
 ```bash
-node utils/getCodeSHA256.js
+node utils/buildPlugins.js                        # build all plugins
+node utils/buildPlugins.js plugins/voice/xx.json  # build specific plugins
+node utils/buildPlugins.js code/voice/xx.js       # locate the plugin from a source file
+node utils/buildPlugins.js --check                # verify hashes only (CI)
 ```
 
 ## Development
@@ -178,9 +181,7 @@ npm install
 
 1. Write the plugin source code in `code/<plugin-type>/<plugin-name>.js`.
 2. Write the plugin template in `plugins/<plugin-type>/<plugin-name>.json`.
-3. Minify and escape the plugin source code. Recommended tools: [Online JavaScript Minifier Tool and Compressor](https://www.toptal.com/developers/javascript-minifier), [JSON Escape / Unescape](https://www.freeformatter.com/json-escape.html#before-output)
-4. Write the processed script into the `script` field of script template.
-5. Update the file path in `utils/getCodeSHA256.js` and run it. Fill the output hash value into the `scriptSHA256` field.
+3. Run `node utils/buildPlugins.js` (optionally with file paths). It minifies the source, escapes it into the `script` field, and writes `scriptSHA256` automatically.
 
 ## License
 

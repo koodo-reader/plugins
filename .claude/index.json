@@ -61,7 +61,7 @@
       "type": "tooling",
       "language": "javascript",
       "fileCount": 1,
-      "description": "SHA-256 hash generation utility for plugin script verification"
+      "description": "Build tool: minifies plugin sources, writes script and scriptSHA256"
     }
   ],
   "scan": {

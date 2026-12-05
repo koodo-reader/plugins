@@ -11,10 +11,12 @@ Koodo Reader 的官方插件仓库，提供翻译 (translation)、词典 (dictio
 ```bash
 npm install                      # 安装依赖
 npm start                        # 本地测试语音插件（修改 index.js 中的调用参数）
-node utils/getCodeSHA256.js      # 计算插件 script 字段的 SHA-256 哈希（需先修改文件中路径）
+npm run build                    # 压缩全部源码并写入 script / scriptSHA256
+npm run build -- <文件...>       # 只构建指定插件 JSON 或 code/*.js
+npm run check                    # 校验全部插件的 scriptSHA256（CI）
 ```
 
-无自动化测试框架、无 lint 配置、无构建系统。压缩和转义通过外部在线工具手动完成。
+无自动化测试框架、无 lint 配置。压缩、JSON 转义与哈希均由 `utils/buildPlugins.js`（terser）完成。
 
 ## Architecture
 
@@ -27,7 +29,7 @@ plugins/              -- 发布用 JSON（压缩脚本 + SHA256 哈希）
   translation/
   dictionary/
   voice/
-utils/getCodeSHA256.js -- SHA-256 哈希生成工具
+utils/buildPlugins.js -- 插件构建工具（压缩 → script → scriptSHA256）
 index.js              -- 语音插件本地调试入口
 ```
 
@@ -86,9 +88,8 @@ global.getTTSVoice = getTTSVoice
 
 1. 在 `code/<type>/<pluginName>.js` 编写源码，参考同类型已有插件
 2. 在 `plugins/<type>/<plugin-name>-plugin.json` 编写 JSON 模板
-3. 压缩源码（外部工具）→ JSON 转义 → 填入 `script` 字段
-4. 运行 `node utils/getCodeSHA256.js`（需修改路径）→ 填入 `scriptSHA256` 字段
-5. `config` 占位值应说明期望格式（如 `"[Your API Key]"`）
+3. 运行 `npm run build`（或 `node utils/buildPlugins.js <文件>`），自动压缩、转义并写入 `script` 与 `scriptSHA256`
+4. `config` 占位值应说明期望格式（如 `"[Your API Key]"`）
 
 ## License
 

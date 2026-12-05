@@ -155,12 +155,15 @@ global.getTTSVoice = getTTSVoice;
 
 ## 工具脚本
 
-### `utils/getCodeSHA256.js`
+### `utils/buildPlugins.js`
 
-用于计算插件 JSON 文件中 `script` 字段的 SHA-256 哈希值，该哈希值存储在 `scriptSHA256` 字段中，供 Koodo Reader 验证插件完整性。
+插件构建脚本：用 terser 压缩源码并写入插件 JSON 的 `script` 字段，再计算 SHA-256 写入 `scriptSHA256`，供 Koodo Reader 验证插件完整性。源文件按 `identifier` 自动匹配（如 `plugins/voice/minimax-tts-voice-plugin.json` ↔ `code/voice/minimaxTTSVoice.js`），只改写这两个字段，保留文件其余格式。
 
 ```bash
-node utils/getCodeSHA256.js
+node utils/buildPlugins.js                        # 构建全部插件
+node utils/buildPlugins.js plugins/voice/xx.json  # 只构建指定插件
+node utils/buildPlugins.js code/voice/xx.js       # 通过源码定位插件
+node utils/buildPlugins.js --check                # 只校验哈希，不写入（CI）
 ```
 
 ## 开发指南
@@ -180,9 +183,7 @@ npm install
 
 1. 在 `code/<插件类型>/<插件名>.js` 中编写插件源代码。
 2. 在 `plugins/<插件类型>/<插件名>.json` 中编写插件模板。
-3. 压缩和 escape 插件源代码，推荐使用：[Online JavaScript Minifier Tool and Compressor](https://www.toptal.com/developers/javascript-minifier)，[JSON Escape / Unescape](https://www.freeformatter.com/json-escape.html#before-output)
-4. 将处理后的脚本写入插件模板的 `script` 字段。
-5. 修改 `utils/getCodeSHA256.js` 中的文件路径后运行，将输出的哈希值填入 `scriptSHA256` 字段。
+3. 运行 `node utils/buildPlugins.js`（或指定文件），自动完成压缩、JSON 转义，并写入 `script` 与 `scriptSHA256` 字段。
 
 ## 开源许可
 
