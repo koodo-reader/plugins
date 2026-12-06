@@ -163,9 +163,9 @@ window.getOcrText = getOcrText;
 const getAudioPath = async (text, speed, dirPath, config) => {
   // text    - 待合成文本
   // speed   - 播放速度
-  // dirPath - 音频文件保存目录
+  // dirPath - 音频缓存根目录，音频文件需写入 dirPath/tts
   // config  - 用户配置对象
-  return "/path/to/audio.wav"; // 生成的音频文件绝对路径
+  return "/path/to/audio.wav"; // dirPath/tts 内的音频文件绝对路径
 };
 global.getAudioPath = getAudioPath;
 ```
@@ -173,8 +173,7 @@ global.getAudioPath = getAudioPath;
 `script` 字段还可以选择性地暴露 `getTTSVoice` 函数，该函数用于动态获取语音列表，仅当插件模板中的 `voiceList` 字段为空数组（`[]`）时才会被调用：
 
 ```javascript
-const getTTSVoice = async (axios, config) => {
-  // axios  - 用于 HTTP 请求的 axios 实例
+const getTTSVoice = async (config) => {
   // config - 用户配置对象
   return [
     {
@@ -188,6 +187,23 @@ const getTTSVoice = async (axios, config) => {
 };
 global.getTTSVoice = getTTSVoice;
 ```
+
+#### 运行环境与可用模块
+
+自定义语音插件（非内置插件）由 Koodo Reader 桌面端在独立的 Node.js 子进程中执行，脚本中的 `require` 仅对以下模块开放。
+
+可用的 Node.js 内置模块（`node:` 前缀等价）：`fs`、`path`、`crypto`、`buffer`、`stream`、`zlib`、`util`、`url`、`events`、`querystring`、`assert`、`string_decoder`、`os`。
+
+可用的 NPM 包：`axios`、`form-data`、`qs`、`uuid`。
+
+其他限制：
+
+- 文件读写限制在 `dirPath/tts`（另外可读取运行环境目录与应用的 `node_modules`）。
+- `getAudioPath` 必须返回 `dirPath/tts` 内的绝对路径或指向该目录的 `file://` URL；相对路径、远程 URL、目录外路径都会被拒绝。
+- 初始化与单次请求超时 120 秒；子进程空闲 5 分钟后回收；最多同时运行 3 个插件进程。
+- 子进程堆内存上限 256 MB，返回值上限 1 MB。
+
+脚本既可以直接声明 `getAudioPath` / `getTTSVoice`，也可以挂到 `global` 或 `module.exports` 上。
 
 ## 工具脚本
 

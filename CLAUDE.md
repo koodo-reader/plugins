@@ -40,7 +40,7 @@ index.js              -- 语音插件本地调试入口
 ## Plugin Runtime Environments
 
 - **翻译/词典/OCR 插件**：浏览器环境，挂载到 `window`（`window.translate`、`window.getDictText`、`window.getOcrText`）
-- **语音插件**：Node.js 环境，挂载到 `global`（`global.getAudioPath`），可使用 `require()`
+- **语音插件**：Node.js 环境，挂载到 `global`（`global.getAudioPath`），可使用 `require()`，但仅限桌面端沙箱白名单内的内置模块与 NPM 包（见 README「运行环境与可用模块」）
 
 ## Plugin Function Signatures
 
