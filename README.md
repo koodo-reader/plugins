@@ -155,7 +155,7 @@ Unlike translation and dictionary plugins, OCR plugins should throw an `Error` w
 
 ### Voice Script
 
-The `script` field must expose a `getAudioPath` function:
+The `script` field must expose a `getAudioPath` function via `global.getAudioPath`:
 
 ```javascript
 const getAudioPath = async (text, speed, dirPath, config) => {
@@ -168,7 +168,7 @@ const getAudioPath = async (text, speed, dirPath, config) => {
 global.getAudioPath = getAudioPath;
 ```
 
-Optionally, the `script` field can also expose a `getTTSVoice` function. This function is used to dynamically fetch the voice list and is only called when the `voiceList` field in the plugin template is an empty array (`[]`):
+Optionally, the `script` field can also expose a `getTTSVoice` function via `global.getTTSVoice`. This function is used to dynamically fetch the voice list and is only called when the `voiceList` field in the plugin template is an empty array (`[]`):
 
 ```javascript
 const getTTSVoice = async (config) => {
@@ -188,7 +188,7 @@ global.getTTSVoice = getTTSVoice;
 
 #### Runtime and allowed modules
 
-Custom voice plugins (not built-in plugins) run in a separate Node.js child process on the Koodo Reader desktop app. `require` inside the script only allows the modules listed below.
+Voice plugins run in a Node.js environment. `require` inside the script only supports the modules listed below.
 
 Allowed Node.js built-in modules (`node:` prefix works too): `fs`, `path`, `crypto`, `buffer`, `stream`, `zlib`, `util`, `url`, `events`, `querystring`, `assert`, `string_decoder`, `os`.
 
@@ -196,12 +196,9 @@ Allowed npm packages: `axios`, `form-data`, `qs`, `uuid`.
 
 Other limits:
 
-- File access is restricted to `dirPath/tts`; the runtime directory and the app's `node_modules` are additionally readable.
-- `getAudioPath` must return an absolute path inside `dirPath/tts`, or a `file://` URL pointing into that directory. Relative paths, remote URLs, and paths outside the directory are rejected.
-- Initialization and each request time out after 120 seconds; an idle process is reclaimed after 5 minutes; at most 3 plugin processes run at the same time.
-- Each child process has a 256 MB heap limit, and results are capped at 1 MB.
-
-Scripts can declare `getAudioPath` / `getTTSVoice` directly, or attach them to `global` / `module.exports`.
+- Audio files must be written to `dirPath/tts`, and `getAudioPath` must return an absolute path inside that directory.
+- Initialization and each call time out after 120 seconds.
+- Memory is capped at 256 MB and return values at 1 MB.
 
 ## Utilities
 
